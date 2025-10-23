@@ -173,3 +173,82 @@ int getNextOrderNumber(OrderList& list1, OrderList& list2) {
     int max2 = list2.getHighestOrderNumber();
     return (max1 > max2 ? max1 : max2) + 1;
 }
+
+const string DELIVERED_FILE = "delivered.txt";
+const string CANCELED_FILE = "canceled.txt";
+
+int main() {
+    vector<MenuItem> menu;
+    initializeMenu(menu);
+
+    OrderList pendingOrders;
+    OrderList deliveredOrders;
+    OrderList canceledOrders;
+
+    deliveredOrders.loadFromFile(DELIVERED_FILE, menu);
+    canceledOrders.loadFromFile(CANCELED_FILE, menu);
+
+    int nextOrderNumber = getNextOrderNumber(deliveredOrders, canceledOrders);
+
+    cout << "--- System Modiriat Restooran Daneshgahi ---\n";
+    cout << "Sefaresh haye sabt shode load shodand.\n";
+
+    bool running = true;
+    while (running) {
+        cout << "\n--- Menu Asli Modir ---\n";
+        cout << "1. Namayesh Menu Ghaza\n";
+        cout << "2. Sabt Sefaresh Jadid\n";
+        cout << "3. Sabt Sefaresh 'Tahvil Dade Shod'\n";
+        cout << "4. Sabt Sefaresh 'Cansel Shod'\n";
+        cout << "5. Taghir Sefaresh\n";
+        cout << "6. Barresi Sefaresh\n";
+        cout << "7. Zakhire va Khorooj\n";
+
+        int choice = get_int("Lotfan yek gozine ra entekhab konid: ");
+
+        switch (choice) {
+            case 1:
+                displayMenu(menu);
+                break;
+            case 2:
+                addNewOrder(pendingOrders, menu, nextOrderNumber);
+                break;
+            case 3: {
+                int orderNum = get_int("Shomare sefaresh baraye 'Tahvil': ");
+                auto* node = pendingOrders.removeOrder(orderNum);
+                if (node) {
+                    node->data.status = DELIVERED;
+                    deliveredOrders.addNodeToStart(node);
+                    cout << "Sefaresh " << orderNum << " 'Tahvil Dade Shod'.\n";
+                } else cout << "Sefaresh dar hale anjam yaft nashod.\n";
+                break;
+            }
+            case 4: {
+                int orderNum = get_int("Shomare sefaresh baraye 'Canseli': ");
+                auto* node = pendingOrders.removeOrder(orderNum);
+                if (node) {
+                    node->data.status = CANCELED;
+                    canceledOrders.addNodeToStart(node);
+                    cout << "Sefaresh " << orderNum << " 'Cansel Shod'.\n";
+                } else cout << "Sefaresh dar hale anjam yaft nashod.\n";
+                break;
+            }
+            case 5:
+                changeOrder(pendingOrders, menu);
+                break;
+            case 6:
+                reviewOrder(pendingOrders, deliveredOrders, canceledOrders);
+                break;
+            case 7:
+                running = false;
+                break;
+            default:
+                cout << "Entekhab na motabar. Dobare talash konid.\n";
+        }
+    }
+
+    deliveredOrders.saveToFile(DELIVERED_FILE);
+    canceledOrders.saveToFile(CANCELED_FILE);
+    cout << "Sefaresh ha zakhire shodand. Khorooj az barname.\n";
+    return 0;
+}
